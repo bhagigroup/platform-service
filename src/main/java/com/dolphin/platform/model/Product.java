@@ -20,24 +20,14 @@ public class Product {
     private String name;
 	@JsonProperty("Description")
     private String description;
-	@JsonProperty("Type")
-    private String type;
-	@JsonProperty("Color")
-    private String color;
-	@JsonProperty("Size")
-    private String size;
-	@JsonProperty("Material")
-    private String material;
-	@JsonProperty("Discount Price")
-    private double discount_price;
-	@JsonProperty("Price")
-    private double price;
-	@JsonProperty("Quantity")
-	private String quantity;
-	@JsonProperty("Inventory")
-	private int inventory;
 	private String categoryId;
 	private String subCategoryId;
+	private String price;
+	private String mrp;
 	private List<Attachment> attachments;
 	private List<Variant> variants;
+	private String orgId;
+	private Boolean isPopular;
+	private Boolean isBestSeller;
+	private String deliveryTime;
 }

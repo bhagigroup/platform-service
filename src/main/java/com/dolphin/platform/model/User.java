@@ -28,12 +28,16 @@ public class User implements UserDetails{
 	private static final long serialVersionUID = 1L;
 	@Id
 	private String id;
-	@Indexed(unique = true)
 	private String username;
 	private String password;
 	private String roleId;
 	private String fullname;
+	@Indexed(unique = true)
 	private String mobile;
+	private String email;
+	private String otp;
+	private List<Role> userRoles;
+	private Boolean existingUser;
 	@Override
 	public Collection<? extends GrantedAuthority> getAuthorities() {
 		// TODO Auto-generated method stub

@@ -9,4 +9,6 @@ public class FilterDto {
 	private String name;
 	private String categoryId;
 	private String subCategoryId;
+	private Boolean isPopular;
+    private Boolean isBestSeller;
 }

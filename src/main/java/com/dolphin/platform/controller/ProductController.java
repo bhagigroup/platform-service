@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -18,12 +19,15 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.dolphin.platform.dto.CategoryDto;
 import com.dolphin.platform.dto.FilterDto;
+import com.dolphin.platform.model.Address;
 import com.dolphin.platform.model.Attachment;
 import com.dolphin.platform.model.Banners;
 import com.dolphin.platform.model.Category;
 import com.dolphin.platform.model.Product;
+import com.dolphin.platform.model.SmallBanners;
 import com.dolphin.platform.model.SubCategory;
 import com.dolphin.platform.model.Variant;
+import com.dolphin.platform.model.VariantAttributes;
 import com.dolphin.platform.service.ProductService;
 
 import lombok.AllArgsConstructor;
@@ -33,7 +37,7 @@ import lombok.extern.slf4j.Slf4j;
 @RestController
 @RequestMapping("/api/v1/product")
 @Slf4j
-@CrossOrigin
+@CrossOrigin(origins = {"http://localhost", "http://localhost:3001", "http://localhost:3001", "http://bhagifoods.com", "https://theseafoodmart.com", "http://49.207.5.51", "https://bhagifoods.com"})
 public class ProductController {
 
     private final ProductService productService;
@@ -61,15 +65,32 @@ public class ProductController {
         return ResponseEntity.status(HttpStatus.CREATED).body(createdProduct);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Product> updateProduct(@PathVariable String id, @RequestBody Product product) {
-        Product updatedProduct = productService.updateProduct(id, product);
-        return updatedProduct != null ? ResponseEntity.ok(updatedProduct) : ResponseEntity.notFound().build();
-    }
+    @PatchMapping("/update-product/{id}")
+    public ResponseEntity<Product> updateProduct(
+            @PathVariable String id,
+            @RequestBody Product product) {
+    	log.info("product update....");
+        product.setId(id);
 
-    @DeleteMapping("/{id}")
+        Product updated = productService.updateProductDetails(id, product);
+        return updated != null
+                ? ResponseEntity.ok(updated)
+                : ResponseEntity.notFound().build();
+    }
+    
+    
+
+    @DeleteMapping("/delete-product/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable String id) {
-        productService.deleteProduct(id);
+    	log.info("id...{}",id);
+        productService.deleteProductWithChildren(id);
+        return ResponseEntity.noContent().build();
+    }
+    
+    @DeleteMapping("/delete-sub-cat/{id}")
+    public ResponseEntity<Void> deleteSubCategory(@PathVariable String id) {
+    	log.info("id...{}",id);
+        productService.deleteSubCatById(id);
         return ResponseEntity.noContent().build();
     }
     
@@ -113,6 +134,11 @@ public class ProductController {
         return ResponseEntity.status(HttpStatus.OK).body(productService.getCategories());
     }
     
+    @GetMapping("get-sub-categories")
+    public ResponseEntity<List<SubCategory>> getAllSubCategories() {
+        return ResponseEntity.status(HttpStatus.OK).body(productService.getAllSubCategories());
+    }
+    
     @GetMapping("get-sub-categories/{id}")
     public ResponseEntity<List<SubCategory>> getSubCategories(@PathVariable String id) {
         return ResponseEntity.status(HttpStatus.OK).body(productService.getSubCategories(id));
@@ -121,6 +147,11 @@ public class ProductController {
     @PostMapping("/save-banner")
     public ResponseEntity<Banners> createBanner(@RequestBody Banners banner) {
         return ResponseEntity.status(HttpStatus.OK).body(productService.saveBanner(banner));
+    }
+    
+    @PostMapping("/save-small-banner")
+    public ResponseEntity<SmallBanners> createSmallBanner(@RequestBody SmallBanners banner) {
+        return ResponseEntity.status(HttpStatus.OK).body(productService.saveSmallBanner(banner));
     }
     
     @PostMapping("/cat-image-upload")
@@ -141,9 +172,8 @@ public class ProductController {
             return ResponseEntity.status(500).body(null);
         }
     }
-    
     @PostMapping("/banner-image-upload")
-    public ResponseEntity<Attachment> bannerImageUpload(@RequestParam("file") MultipartFile file, @RequestParam("categoryId") String bannerId) {
+    public ResponseEntity<Attachment> bannerImageUpload(@RequestParam("file") MultipartFile file, @RequestParam("bannerId") String bannerId) {
         try {
         	Attachment response = productService.bannerImageUpload(file, bannerId);
             return ResponseEntity.ok(response);
@@ -151,6 +181,17 @@ public class ProductController {
             return ResponseEntity.status(500).body(null);
         }
     }
+    
+    @PostMapping("/small-banner-upload")
+    public ResponseEntity<Attachment> smallBannerUpload(@RequestParam("file") MultipartFile file, @RequestParam("categoryId") String bannerId) {
+        try {
+        	Attachment response = productService.smallBannerUpload(file, bannerId);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(null);
+        }
+    }
+    
     @PostMapping("/save-variant/{productId}")
     public ResponseEntity<Variant> saveVariant(@RequestBody Variant variant, @PathVariable String productId) {
         try {
@@ -162,4 +203,121 @@ public class ProductController {
         }
     }
     
+    @PatchMapping("/update-variant/{variantId}/{productId}")
+    public ResponseEntity<Variant> updateVariant(
+            @RequestBody Variant updatedVariant,
+            @PathVariable String variantId,
+            @PathVariable String productId) {
+        try {
+            Variant response = productService.updateVariant(updatedVariant, variantId, productId);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            log.error("Error updating variant: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+        }
+    }
+    
+    @DeleteMapping("/delete-variant/{productId}/{variantId}")
+    public ResponseEntity<?> deleteVariant(@PathVariable String productId, @PathVariable String variantId) {
+        try {
+            productService.deleteVariant(productId, variantId);
+            return ResponseEntity.ok("Variant deleted successfully");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error deleting variant");
+        }
+    }
+    
+    @PostMapping("/save-attribute")
+    public ResponseEntity<VariantAttributes> createAttribute(@RequestBody VariantAttributes attribute) {
+    	VariantAttributes createdAttribute = productService.saveAttribute(attribute);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdAttribute);
+    }
+    
+    @GetMapping("get-attributes")
+    public ResponseEntity<List<VariantAttributes>> getAttributes() {
+        return ResponseEntity.status(HttpStatus.OK).body(productService.getAttributes());
+    }
+    
+    @GetMapping("get-banners")
+    public ResponseEntity<List<Banners>> getBanners() {
+        return ResponseEntity.status(HttpStatus.OK).body(productService.getBanners());
+    }
+    
+    @GetMapping("get-small-banners")
+    public ResponseEntity<List<SmallBanners>> getSmallBanners() {
+        return ResponseEntity.status(HttpStatus.OK).body(productService.getSmallBanners());
+    }
+    
+    @PostMapping("/save-address")
+    public ResponseEntity<Address> saveAddress(@RequestBody Address address) {
+        return ResponseEntity.status(HttpStatus.OK).body(productService.saveAddress(address));
+    }
+    
+    @GetMapping("get-addresses/{userId}")
+    public ResponseEntity<List<Address>> getAddresses(@PathVariable String userId) {
+        return ResponseEntity.status(HttpStatus.OK).body(productService.getAddresses(userId));
+    }
+    
+	/*
+	 * @GetMapping("get-banners/{userId}") public ResponseEntity<List<A>>
+	 * getAddress(@PathVariable String productId) { return
+	 * ResponseEntity.status(HttpStatus.OK).body(productService.getBanners()); }
+	 */
+    
+    @DeleteMapping("/delete/{type}")
+    public ResponseEntity<?> deleteEntity(
+            @PathVariable String type,
+            @RequestParam String id,
+            @RequestParam(required = false) String parentId) {
+
+        try {
+            productService.deleteWithChildren(type, id, parentId);
+            return ResponseEntity.ok(type + " deleted successfully");
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body("Error deleting " + type + ": " + e.getMessage());
+        }
+    } 
+    
+    @PostMapping("/variant-image-upload")
+    public ResponseEntity<Attachment> variantImageUpload(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("variantId") String variantId) {
+
+        try {
+            Attachment response = productService.variantImageUpload(file, variantId);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body(null);
+        }
+    }
+    
+    @PutMapping("/update-banner/{id}")
+    public ResponseEntity<Banners> updateBanner(
+            @PathVariable String id,
+            @RequestBody Banners banner) {
+
+        return ResponseEntity.ok(productService.updateBanner(id, banner));
+    }
+    @DeleteMapping("/delete/banner/{id}")
+    public ResponseEntity<String> deleteBanner(@PathVariable String id) {
+
+        productService.deleteBanner(id);
+        return ResponseEntity.ok("Banner deleted successfully");
+    }
+
+    @PutMapping("/update-small-banner/{id}")
+    public ResponseEntity<SmallBanners> updateSmallBanner(
+            @PathVariable String id,
+            @RequestBody SmallBanners banner) {
+
+        return ResponseEntity.ok(productService.updateSmallBanner(id, banner));
+    }
+    
+	@DeleteMapping("/delete/small-banner/{id}")
+	public ResponseEntity<String> deleteSmallBanner(@PathVariable String id) {
+	
+	    productService.deleteSmallBanner(id);
+	    return ResponseEntity.ok("Small banner deleted successfully");
+	}
 }

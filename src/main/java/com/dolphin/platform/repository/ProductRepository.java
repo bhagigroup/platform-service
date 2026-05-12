@@ -8,4 +8,6 @@ import com.dolphin.platform.model.Product;
 
 public interface ProductRepository extends MongoRepository<Product, String> {
 	Optional<Product> findById(String id);
+	
+	Product findByVariantsId(String variantId);
 }

@@ -1,14 +1,14 @@
 spring:
   data:
     mongodb:
-      uri: mongodb://localhost:27017/test   
+      uri: mongodb://localhost:27017/test_bhagifoods
       auto-index-creation: true
   application:
     name: PLATFORM-SERVICE
 
 server:
-  address: localhost
-  port: 9002
+  address: 0.0.0.0
+  port: 7000
   servlet.context-path: /cms
 eureka:
   client:
@@ -20,6 +20,6 @@ cloud:
       access-key: test
       secret-key: test
     region:
-      static: us-east-1
+      static: ap-south-2
     s3:
-      bucket-name: eco-home-catalogue
+      bucket-name: ecom-bf-catalogu

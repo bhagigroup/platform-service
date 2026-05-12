@@ -34,6 +34,7 @@ public class AWSUtil {
     public Map<String, String> uploadFile(MultipartFile file) {
         String fileName = file.getOriginalFilename();
         log.info("filename...{}", fileName);
+        log.info("bucketName...{}", this.bucketName);
         ObjectMetadata metadata = new ObjectMetadata();
         metadata.setContentLength(file.getSize());
         String fileUrl = null;
@@ -42,13 +43,23 @@ public class AWSUtil {
             s3Client.putObject(request);
             fileUrl = s3Client.getUrl(this.bucketName, fileName).toString();
 		} catch (Exception e) {
-			// TODO: handle exception
+			log.info("error...{}", e.getMessage());
 		}
         
         Map<String, String> response = new HashMap<>();
+        log.info("File Url...{}", fileUrl);
         response.put("File Url", fileUrl);
         response.put("File Name", fileName);
         
         return response;
+    }
+    
+    public void deleteFile(String fileName) {
+        try {
+            s3Client.deleteObject(this.bucketName, fileName);
+            log.info("File deleted from S3: {}", fileName);
+        } catch (Exception e) {
+            log.error("Delete error...{}", e.getMessage());
+        }
     }
 }

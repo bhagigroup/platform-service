@@ -8,4 +8,6 @@ public class UserRequestDto {
     private String password;
     private String fullname;
 	private String mobile;
+	private String otp;
+	private String accessToken;
 }
